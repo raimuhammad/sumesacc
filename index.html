@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scoreboard — Crusaccan x Sumesu Padel Tournament</title>
+<meta name="claude:search" content="Aplikasi pencatat skor turnamen padel untuk 8 pasangan. Fase liga 28 pertandingan dengan sistem total of 5, klasemen menghitung poin dan selisih game secara otomatis, lalu babak gugur semifinal, perebutan juara 3, dan final dengan format race to 4. Pengguna memasukkan skor tiap pertandingan lewat tombol dan melihat peringkat langsung diperbarui.">
+<style>
+:root{
+  --blue:#1F3BEE; --blue-deep:#1430C4; --lime:#C6F31E; --ink:#0E1230;
+  --soft:#5A6079; --paper:#FCFCFA; --line:#E3E6F2; --card:#FFFFFF;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:'Poppins',Arial,sans-serif;margin:0}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;padding:18px 16px 16px}
+header .bar{display:flex;align-items:center;gap:12px;max-width:1100px;margin:0 auto}
+header .brand{font-family:'Poppins',Arial,sans-serif;font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+header .rule{flex:1;height:2px;background:rgba(255,255,255,.4)}
+header h1{max-width:1100px;margin:14px auto 0;font-size:26px;font-weight:700;letter-spacing:-.01em}
+header p{max-width:1100px;margin:6px auto 0;font-size:14px;color:#D9DEFB}
+header .lime{color:var(--lime)}
+</style>
+<header>
+  <div class="bar"><span class="brand">Crusaccan × Sumesu</span><span class="rule"></span><span class="brand lime" id="progressTag">0/28</span>
+    <span class="roleTag"><span id="roleName"></span><button id="roleSwap">Ganti</button></span></div>
+  <h1>Scoreboard Turnamen</h1>
+  <p>Minggu, 20 Desember 2026 · Padel Haven Hj. Nawi · 8 pasangan · 2 lapangan</p>
+</header>
+
+<style>
+nav{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+nav .inner{display:flex;gap:4px;max-width:1100px;margin:0 auto;padding:8px 10px;overflow-x:auto}
+nav button{flex:none;border:none;background:none;padding:10px 14px;border-radius:999px;font-family:'Poppins',Arial,sans-serif;font-weight:600;font-size:14px;color:var(--soft)}
+nav button[aria-selected=true]{background:var(--blue);color:#fff}
+</style>
+<nav>
+  <div class="inner" role="tablist">
+    <button role="tab" aria-selected="true" data-view="liga">Fase Liga</button>
+    <button role="tab" aria-selected="false" data-view="klasemen">Klasemen</button>
+    <button role="tab" aria-selected="false" data-view="gugur">Babak Gugur</button>
+    <button role="tab" aria-selected="false" data-view="tim">Tim &amp; Data</button>
+  </div>
+</nav>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:16px 10px 60px}
+.view[hidden]{display:none}
+.hint{font-size:13px;color:var(--soft);margin:0 0 14px}
+#trialBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#FFF8E1;border:1px dashed #E3CE82;border-radius:14px;padding:10px 12px;margin-bottom:14px}
+#trialBar[hidden]{display:none}
+.trialLbl{font-family:'Poppins',Arial,sans-serif;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#8A7420;margin-right:2px}
+.btn.sm{padding:6px 13px;font-size:12px;background:#fff}
+.round{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.round.done{border-color:#CBE98C}
+.rhead{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#F4F6FE;border-bottom:1px solid var(--line)}
+.rhead .no{font-family:'Poppins',Arial,sans-serif;font-weight:700;font-size:14px;color:var(--blue)}
+.rhead .time{font-size:13px;color:var(--soft)}
+.rhead .tick{margin-left:auto;font-size:12px;font-family:'Poppins',Arial,sans-serif;font-weight:600;color:#6E8B14}
+.match{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #F0F2FA;flex-wrap:wrap}
+.match:first-of-type{border-top:none}
+.court{flex:none;width:34px;height:26px;border-radius:7px;background:#EDF0FE;color:var(--blue);font-family:'Poppins',Arial,sans-serif;font-weight:600;font-size:12px;display:flex;align-items:center;justify-content:center}
+.side{flex:1;min-width:92px;font-size:14px;font-weight:600;line-height:1.25}
+.side small{display:block;font-weight:400;font-size:11px;color:var(--soft)}
+.side.r{text-align:right}
+.side.win{color:var(--blue)}
+.sel{flex:none;border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:14px;font-weight:600;font-family:'Poppins',Arial,sans-serif;background:#fff;color:var(--ink)}
+.sel.set{background:var(--blue);border-color:var(--blue);color:#fff}
+</style>
+<main>
+
+<section class="view" id="view-liga">
+  <p class="hint">Pilih skor game tiap pertandingan. Format <b>Total of 5</b> — skor yang mungkin 5–0, 4–1, atau 3–2. Menang 3 poin, kalah 0 poin.</p>
+  <div id="trialBar" hidden>
+    <span class="trialLbl">Uji coba</span>
+    <button class="btn sm" id="barSimLiga">Isi skor acak</button>
+    <button class="btn sm" id="barSimKO">Isi sampai final</button>
+    <button class="btn sm danger" id="barReset">Reset skor</button>
+  </div>
+  <div id="ligaList"></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th{font-family:'Poppins',Arial,sans-serif;font-size:11px;letter-spacing:.07em;text-transform:uppercase;text-align:left;padding:11px 8px;background:#F4F6FE;color:var(--blue);border-bottom:2px solid var(--blue)}
+td{padding:11px 8px;font-size:14px;border-bottom:1px solid #F0F2FA}
+tr:last-child td{border-bottom:none}
+td.pos{font-family:'Poppins',Arial,sans-serif;font-weight:700;width:30px}
+tr.q td.pos{color:var(--blue)}
+tr.q{background:#FAFDF0}
+td.nm{font-weight:600}
+td.nm small{display:block;font-weight:400;font-size:11px;color:var(--soft)}
+td.n{text-align:center;width:34px;color:var(--soft)}
+td.pts{text-align:center;width:44px;font-family:'Poppins',Arial,sans-serif;font-weight:700;color:var(--blue)}
+.legend{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--soft)}
+.dot{width:10px;height:10px;border-radius:3px;background:var(--lime);flex:none}
+</style>
+<section class="view" id="view-klasemen" hidden>
+  <p class="hint">Peringkat diurutkan dari poin, lalu selisih game, lalu hasil pertemuan langsung, lalu total game menang.</p>
+  <table>
+    <thead><tr><th>#</th><th>Tim</th><th class="n" style="text-align:center">M</th><th class="n" style="text-align:center">W</th><th class="n" style="text-align:center">L</th><th class="n" style="text-align:center">+/−</th><th style="text-align:center">PTS</th></tr></thead>
+    <tbody id="standBody"></tbody>
+  </table>
+  <div class="legend"><span class="dot"></span> Empat teratas lolos ke babak gugur</div>
+</section>
+
+<style>
+.ko{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.ko.locked{opacity:.5}
+.ko h3{font-size:15px;color:var(--blue);margin-bottom:2px}
+.ko .when{font-size:12px;color:var(--soft);margin-bottom:12px}
+.koRow{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.koRow .lbl{flex:none;width:58px;font-size:12px;font-family:'Poppins',Arial,sans-serif;font-weight:600;color:var(--soft)}
+.koNames{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;font-size:15px;font-weight:600}
+.koNames small{display:block;font-weight:400;font-size:11px;color:var(--soft);margin-top:1px}
+.koNames .vs{font-size:12px;color:var(--soft);font-weight:400}
+.koWin{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--lime);font-family:'Poppins',Arial,sans-serif;font-weight:700;font-size:14px}
+.koWin.pending{background:#F4F6FE;color:var(--soft);font-weight:500}
+.num{width:52px;border:1px solid var(--line);border-radius:9px;padding:7px;font-size:14px;text-align:center;font-weight:600}
+</style>
+<section class="view" id="view-gugur" hidden>
+  <p class="hint">Unggulan terisi otomatis setelah 28 pertandingan liga selesai. Format <b>Race to 4, 2 set</b> — tie-break bila 3–3. Bila set 1–1, penentu adalah tie-break ke 7.</p>
+  <div id="koList"></div>
+</section>
+
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.panel h3{font-size:15px;margin-bottom:10px}
+.teamRow{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #F0F2FA}
+.teamRow .fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.teamRow input.pl{font-weight:400;font-size:13px;color:var(--soft)}
+.teamRow:last-child{border-bottom:none}
+.teamRow .key{flex:none;width:28px;height:28px;border-radius:8px;background:var(--blue);color:#fff;font-family:'Poppins',Arial,sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.teamRow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:14px;font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:9px 16px;font-family:'Poppins',Arial,sans-serif;font-weight:600;font-size:13px}
+.btn.solid{background:var(--blue);color:#fff}
+.btn.danger{border-color:#C0392B;color:#C0392B}
+.note{font-size:12px;color:var(--soft);margin-top:10px;line-height:1.5}
+.syncRow{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.syncRow label{font-size:11px;font-family:'Poppins',Arial,sans-serif;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.syncRow input{border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.syncDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#C8CDE0;margin-right:5px;vertical-align:middle}
+.syncDot.on{background:#3FA34D}
+textarea{width:100%;height:110px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:8px}
+</style>
+<section class="view" id="view-tim" hidden>
+  <div class="panel">
+    <h3>Nama tim dan pemain</h3>
+    <div id="teamList"></div>
+    <p class="note">Nama tim dan pemain yang Anda ubah langsung terpakai di jadwal, klasemen, dan babak gugur.</p>
+  </div>
+  <div class="panel">
+    <h3>Data</h3>
+    <div class="acts">
+      <button class="btn solid" id="btnShare">Buat link penonton</button>
+      <button class="btn" id="btnCopy">Salin data</button>
+      <button class="btn" id="btnLoad">Muat dari teks</button>
+      <button class="btn danger" id="btnReset">Hapus semua skor</button>
+    </div>
+    <textarea id="dataBox" placeholder="Tempel data di sini lalu tekan Muat dari teks"></textarea>
+    <p class="note">Skor tersimpan otomatis di browser ini saja. Untuk penonton, tekan <b>Buat link penonton</b> lalu bagikan link yang tersalin. Link itu memuat skor saat ini, jadi kirim ulang setiap selesai beberapa round.</p>
+  </div>
+  <div class="panel">
+    <h3>Sinkronisasi</h3>
+    <div class="syncRow"><label for="supaUrl">Project URL</label><input id="supaUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
+    <div class="syncRow"><label for="supaKey">Anon key</label><input id="supaKey" placeholder="eyJhbGci..." autocomplete="off"></div>
+    <div class="acts" style="margin-top:10px">
+      <button class="btn solid" id="btnSupaSave">Simpan &amp; sambungkan</button>
+      <button class="btn" id="btnSupaPull">Tarik dari server</button>
+    </div>
+    <p class="note" id="supaNote">Belum tersambung. Tanpa ini, skor hanya ada di perangkat ini dan penonton memakai link.</p>
+  </div>
+  <div class="panel">
+    <h3>Uji coba</h3>
+    <div class="acts">
+      <button class="btn" id="btnSimLiga">Isi skor liga acak</button>
+      <button class="btn" id="btnSimKO">Isi skor babak gugur acak</button>
+    </div>
+    <p class="note">Untuk mencoba alur sebelum hari-H. Skor yang dihasilkan acak, bukan hasil sungguhan. Tekan <b>Hapus semua skor</b> di atas sebelum turnamen dimulai.</p>
+  </div>
+</section>
+
+</main>
+
+<style>
+#gate{position:fixed;inset:0;z-index:100;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+#gate[hidden]{display:none}
+.gateBox{width:100%;max-width:380px}
+.gateBox h2{font-size:24px;font-weight:700;margin-bottom:6px}
+.gateBox p{font-size:14px;color:#D9DEFB;margin:0 0 22px;line-height:1.5}
+.gateBtn{display:block;width:100%;border:none;border-radius:14px;padding:16px;margin-bottom:10px;font-family:'Poppins',Arial,sans-serif;font-weight:600;font-size:15px;text-align:left}
+.gateBtn b{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:3px}
+.gateBtn.lime{background:var(--lime);color:var(--ink)}
+.gateBtn.ghost{background:rgba(255,255,255,.12);color:#fff}
+#pinWrap[hidden]{display:none}
+#pinWrap{margin-top:14px}
+#pin{width:100%;border:none;border-radius:14px;padding:16px;font-size:20px;font-family:'Poppins',Arial,sans-serif;font-weight:700;text-align:center;letter-spacing:.3em}
+#pinMsg{font-size:13px;color:var(--lime);margin-top:10px;min-height:18px}
+.roleTag{margin-left:auto;display:flex;align-items:center;gap:8px}
+.roleTag span{font-family:'Poppins',Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--lime)}
+.roleTag button{border:1px solid rgba(255,255,255,.45);background:none;color:#fff;border-radius:999px;padding:4px 10px;font-size:11px;font-family:'Poppins',Arial,sans-serif;font-weight:600}
+.scoreText{flex:none;min-width:56px;text-align:center;font-family:'Poppins',Arial,sans-serif;font-weight:700;font-size:15px;color:var(--blue)}
+.scoreText.empty{color:#B6BCD4;font-weight:500}
+.snapNote{background:#FFF8E1;border:1px solid #F0DFA0;border-radius:12px;padding:10px 12px;font-size:13px;color:#6B5A1E;margin-bottom:14px}
+</style>
+<div id="gate">
+  <div class="gateBox">
+    <h2>Scoreboard Turnamen</h2>
+    <p>Crusaccan × Sumesu · 20 Desember 2026</p>
+    <button class="gateBtn lime" id="asHost">Masuk sebagai Host<b>Bisa mengisi dan mengubah skor</b></button>
+    <button class="gateBtn ghost" id="asSpec">Masuk sebagai Penonton<b>Hanya melihat, tidak bisa mengubah</b></button>
+    <div id="pinWrap" hidden>
+      <input id="pin" type="text" inputmode="numeric" maxlength="4" placeholder="PIN" aria-label="PIN host">
+      <div id="pinMsg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TEAMS = [
+  {k:'A', name:'FDL',       p:'Zaki & Ilham'},
+  {k:'B', name:'DOELPADEL', p:'Sam & Husni'},
+  {k:'C', name:'TYO',       p:'Yustis & Juan'},
+  {k:'D', name:'MDT',       p:'Fadel & Hamzah'},
+  {k:'E', name:'DVC GVNG',  p:'Manda & Rino'},
+  {k:'F', name:'IPM',       p:'Akbar & Berry'},
+  {k:'G', name:'VCNCS',     p:'Rai & Dian'},
+  {k:'H', name:'CRSC',      p:'Farhan & Dika'}
+];
+
+const SCHEDULE = [
+  {r:1,  t:'9:00',  m:[['A','B'],['C','D']]},
+  {r:2,  t:'9:15',  m:[['E','F'],['G','H']]},
+  {r:3,  t:'9:30',  m:[['A','C'],['B','D']]},
+  {r:4,  t:'9:45',  m:[['E','G'],['F','H']]},
+  {r:5,  t:'10:00', m:[['A','D'],['B','C']]},
+  {r:6,  t:'10:15', m:[['E','H'],['F','G']]},
+  {r:7,  t:'10:30', m:[['A','E'],['B','F']]},
+  {r:8,  t:'10:45', m:[['C','G'],['D','H']]},
+  {r:9,  t:'11:00', m:[['A','F'],['B','G']]},
+  {r:10, t:'11:15', m:[['C','H'],['D','E']]},
+  {r:11, t:'11:30', m:[['A','G'],['B','H']]},
+  {r:12, t:'11:45', m:[['C','E'],['D','F']]},
+  {r:13, t:'12:00', m:[['A','H'],['B','E']]},
+  {r:14, t:'12:15', m:[['C','F'],['D','G']]}
+];
+
+const SCORES = [[5,0],[4,1],[3,2],[2,3],[1,4],[0,5]];
+const KEY = 'pits-tourney-v1';
+
+let state = { names:{}, players:{}, league:{}, ko:{} };
+let role = 'spectator';     // 'host' atau 'spectator'
+let fromSnapshot = false;   // true kalau data datang dari link penonton
+const HOST_PIN = '1310';
+
+/* Isi dua baris ini sebelum deploy, atau lewat tab Tim & Data. */
+const SUPA_URL_DEFAULT = '';
+const SUPA_KEY_DEFAULT = '';
+const ROW_ID = 'pits-2026';
+let supaBusy = false, pushTimer = null, lastPulled = 0;
+
+function supaCfg(){
+  let u = SUPA_URL_DEFAULT, k = SUPA_KEY_DEFAULT;
+  try{
+    u = localStorage.getItem(KEY+'-supaUrl') || u;
+    k = localStorage.getItem(KEY+'-supaKey') || k;
+  }catch(e){}
+  u = (u||'').trim().replace(/\/+$/,'');
+  k = (k||'').trim();
+  return (u && k) ? {url:u, key:k} : null;
+}
+function supaHeaders(c){
+  return {'apikey':c.key, 'Authorization':'Bearer '+c.key, 'Content-Type':'application/json'};
+}
+function setSyncNote(txt, on){
+  const el = document.getElementById('supaNote');
+  if(el) el.innerHTML = '<span class="syncDot'+(on?' on':'')+'"></span>'+txt;
+}
+async function pushRemote(){
+  const c = supaCfg(); if(!c || role!=='host') return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(async ()=>{
+    try{
+      const res = await fetch(c.url+'/rest/v1/tourney?on_conflict=id', {
+        method:'POST',
+        headers: Object.assign(supaHeaders(c), {'Prefer':'resolution=merge-duplicates'}),
+        body: JSON.stringify([{id:ROW_ID, data:state}])
+      });
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      setSyncNote('Tersambung. Skor terkirim '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.', true);
+    }catch(err){
+      setSyncNote('Gagal mengirim ke server. Skor tetap tersimpan di perangkat ini.', false);
+    }
+  }, 600);
+}
+async function pullRemote(){
+  const c = supaCfg(); if(!c || supaBusy) return false;
+  supaBusy = true;
+  try{
+    const res = await fetch(c.url+'/rest/v1/tourney?id=eq.'+encodeURIComponent(ROW_ID)+'&select=data', {headers:supaHeaders(c)});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const rows = await res.json();
+    if(rows && rows[0] && rows[0].data){
+      const d = rows[0].data;
+      state.names = d.names||{}; state.players = d.players||{};
+      state.league = d.league||{}; state.ko = d.ko||{};
+      save(); renderAll();
+      lastPulled = Date.now();
+      setSyncNote('Tersambung. Data diambil '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.', true);
+      return true;
+    }
+    setSyncNote('Tersambung, tapi belum ada data di server.', true);
+  }catch(err){
+    setSyncNote('Tidak bisa menghubungi server.', false);
+  }finally{ supaBusy = false; }
+  return false;
+}
+
+function encodeState(){
+  const json = JSON.stringify(state);
+  return btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodeState(str){
+  const b = str.replace(/-/g,'+').replace(/_/g,'/');
+  return JSON.parse(decodeURIComponent(escape(atob(b))));
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      state.names = d.names || {};
+      state.players = d.players || {};
+      state.league = d.league || {};
+      state.ko = d.ko || {};
+    }
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  pushRemote();
+}
+function nameOf(k){
+  return state.names[k] || (TEAMS.find(t=>t.k===k)||{}).name || k;
+}
+function playersOf(k){
+  const v = state.players[k];
+  if(v !== undefined) return v;
+  return (TEAMS.find(t=>t.k===k)||{}).p || '';
+}
+function mid(r,c){ return r+'-'+c; }
+
+/* ---------- standings ---------- */
+function computeStandings(){
+  const row = {};
+  TEAMS.forEach(t=>{ row[t.k] = {k:t.k, P:0,W:0,L:0,GF:0,GA:0,PTS:0}; });
+  const h2h = {};
+  SCHEDULE.forEach(rd=>{
+    rd.m.forEach((pair,ci)=>{
+      const v = state.league[mid(rd.r,ci)];
+      if(v===undefined || v===null) return;
+      const [ga,gb] = SCORES[v];
+      const [a,b] = pair;
+      row[a].P++; row[b].P++;
+      row[a].GF+=ga; row[a].GA+=gb;
+      row[b].GF+=gb; row[b].GA+=ga;
+      if(ga>gb){ row[a].W++; row[b].L++; row[a].PTS+=3; h2h[a+b]=a; h2h[b+a]=a; }
+      else { row[b].W++; row[a].L++; row[b].PTS+=3; h2h[a+b]=b; h2h[b+a]=b; }
+    });
+  });
+  const arr = Object.values(row);
+  arr.forEach(r=> r.DIFF = r.GF - r.GA);
+  arr.sort((x,y)=>{
+    if(y.PTS!==x.PTS) return y.PTS-x.PTS;
+    if(y.DIFF!==x.DIFF) return y.DIFF-x.DIFF;
+    const w = h2h[x.k+y.k];
+    if(w===''+x.k) return -1;
+    if(w===''+y.k) return 1;
+    if(y.GF!==x.GF) return y.GF-x.GF;
+    return x.k.localeCompare(y.k);
+  });
+  return arr;
+}
+function leagueDone(){
+  let n=0;
+  SCHEDULE.forEach(rd=> rd.m.forEach((_,ci)=>{ if(state.league[mid(rd.r,ci)]!==undefined) n++; }));
+  return n;
+}
+
+/* ---------- league view ---------- */
+function renderLeague(){
+  const host = document.getElementById('ligaList');
+  host.innerHTML = '';
+  SCHEDULE.forEach(rd=>{
+    const filled = rd.m.every((_,ci)=> state.league[mid(rd.r,ci)]!==undefined);
+    const box = document.createElement('div');
+    box.className = 'round' + (filled?' done':'');
+    const head = document.createElement('div');
+    head.className = 'rhead';
+    head.innerHTML = '<span class="no">Round '+rd.r+'</span><span class="time">'+rd.t+' · 15 menit</span>'+(filled?'<span class="tick">Selesai</span>':'');
+    box.appendChild(head);
+    rd.m.forEach((pair,ci)=>{
+      const [a,b] = pair;
+      const key = mid(rd.r,ci);
+      const v = state.league[key];
+      const sc = v===undefined ? null : SCORES[v];
+      const el = document.createElement('div');
+      el.className = 'match';
+      const aw = sc && sc[0]>sc[1], bw = sc && sc[1]>sc[0];
+      el.innerHTML =
+        '<span class="court">C'+(ci+1)+'</span>'+
+        '<span class="side'+(aw?' win':'')+'">'+nameOf(a)+'<small>'+playersOf(a)+'</small></span>';
+      if(role==='host'){
+        const sel = document.createElement('select');
+        sel.className = 'sel' + (v!==undefined?' set':'');
+        sel.innerHTML = '<option value="">–</option>' + SCORES.map((s,i)=>'<option value="'+i+'">'+s[0]+' – '+s[1]+'</option>').join('');
+        sel.value = v===undefined ? '' : String(v);
+        sel.setAttribute('aria-label','Skor '+nameOf(a)+' lawan '+nameOf(b));
+        sel.addEventListener('change', ()=>{
+          if(sel.value==='') delete state.league[key];
+          else state.league[key] = Number(sel.value);
+          save(); renderAll();
+        });
+        el.appendChild(sel);
+      } else {
+        const txt = document.createElement('span');
+        txt.className = 'scoreText' + (sc?'':' empty');
+        txt.textContent = sc ? sc[0]+' – '+sc[1] : '–';
+        el.appendChild(txt);
+      }
+      const right = document.createElement('span');
+      right.className = 'side r' + (bw?' win':'');
+      right.innerHTML = nameOf(b)+'<small>'+playersOf(b)+'</small>';
+      el.appendChild(right);
+      box.appendChild(el);
+    });
+    host.appendChild(box);
+  });
+  document.getElementById('progressTag').textContent = leagueDone()+'/28';
+}
+
+/* ---------- standings view ---------- */
+function renderStandings(){
+  const arr = computeStandings();
+  const body = document.getElementById('standBody');
+  body.innerHTML = '';
+  arr.forEach((r,i)=>{
+    const tr = document.createElement('tr');
+    if(i<4) tr.className='q';
+    tr.innerHTML =
+      '<td class="pos">'+(i+1)+'</td>'+
+      '<td class="nm">'+nameOf(r.k)+'<small>'+playersOf(r.k)+'</small></td>'+
+      '<td class="n">'+r.P+'</td><td class="n">'+r.W+'</td><td class="n">'+r.L+'</td>'+
+      '<td class="n">'+(r.DIFF>0?'+':'')+r.DIFF+'</td>'+
+      '<td class="pts">'+r.PTS+'</td>';
+    body.appendChild(tr);
+  });
+}
+
+/* ---------- knockout ---------- */
+const KO = [
+  {id:'sf1', title:'Semifinal 1', when:'12:30 · Lapangan 1 · 35 menit'},
+  {id:'sf2', title:'Semifinal 2', when:'12:30 · Lapangan 2 · 35 menit'},
+  {id:'fin', title:'Final',       when:'13:05 · Lapangan 1 · 35 menit'},
+  {id:'brz', title:'Perebutan Juara 3', when:'13:05 · Lapangan 2 · 35 menit'}
+];
+
+function koSides(id, seeds){
+  if(id==='sf1') return [seeds[0], seeds[3]];
+  if(id==='sf2') return [seeds[1], seeds[2]];
+  if(id==='fin') return [koWinner('sf1', seeds), koWinner('sf2', seeds)];
+  if(id==='brz') return [koLoser('sf1', seeds), koLoser('sf2', seeds)];
+  return [null,null];
+}
+function koResult(id){
+  const d = state.ko[id];
+  if(!d) return null;
+  const s1 = d.s1, s2 = d.s2;
+  if(!s1 || !s2 || s1[0]===undefined || s2[0]===undefined) return null;
+  let wa = 0, wb = 0;
+  if(s1[0]>s1[1]) wa++; else if(s1[1]>s1[0]) wb++;
+  if(s2[0]>s2[1]) wa++; else if(s2[1]>s2[0]) wb++;
+  if(wa===2) return 0;
+  if(wb===2) return 1;
+  const tb = d.tb;
+  if(!tb || tb[0]===undefined || tb[1]===undefined || tb[0]===tb[1]) return null;
+  return tb[0]>tb[1] ? 0 : 1;
+}
+function koWinner(id, seeds){
+  const r = koResult(id); if(r===null) return null;
+  return koSides(id, seeds)[r];
+}
+function koLoser(id, seeds){
+  const r = koResult(id); if(r===null) return null;
+  return koSides(id, seeds)[1-r];
+}
+
+function renderKO(){
+  const host = document.getElementById('koList');
+  host.innerHTML = '';
+  const done = leagueDone()===28;
+  const seeds = done ? computeStandings().slice(0,4).map(r=>r.k) : [null,null,null,null];
+
+  if(!done){
+    const warn = document.createElement('div');
+    warn.className = 'ko';
+    warn.innerHTML = '<h3>Menunggu fase liga</h3><div class="when">'+leagueDone()+' dari 28 pertandingan sudah diisi. Unggulan muncul setelah semuanya selesai.</div>';
+    host.appendChild(warn);
+  }
+
+  KO.forEach(k=>{
+    const sides = koSides(k.id, seeds);
+    const ready = sides[0] && sides[1];
+    const box = document.createElement('div');
+    box.className = 'ko' + (ready?'':' locked');
+    const placeholder = {sf1:['Unggulan 1','Unggulan 4'], sf2:['Unggulan 2','Unggulan 3'],
+                         fin:['Pemenang SF 1','Pemenang SF 2'], brz:['Kalah SF 1','Kalah SF 2']}[k.id];
+    box.innerHTML = '<h3>'+k.title+'</h3><div class="when">'+k.when+'</div>'+
+      '<div class="koNames">'+
+      '<span>'+(sides[0]?nameOf(sides[0]):placeholder[0])+(sides[0]?'<small>'+playersOf(sides[0])+'</small>':'')+'</span>'+
+      '<span class="vs">vs</span>'+
+      '<span>'+(sides[1]?nameOf(sides[1]):placeholder[1])+(sides[1]?'<small>'+playersOf(sides[1])+'</small>':'')+'</span></div>';
+
+    if(ready){
+      const d = state.ko[k.id] || (state.ko[k.id] = {s1:[],s2:[],tb:[]});
+      ['s1','s2'].forEach((sk,si)=>{
+        const row = document.createElement('div');
+        row.className = 'koRow';
+        row.innerHTML = '<span class="lbl">Set '+(si+1)+'</span>';
+        [0,1].forEach(side=>{
+          if(role!=='host'){
+            const txt = document.createElement('span');
+            txt.className = 'scoreText' + (d[sk][side]===undefined?' empty':'');
+            txt.style.minWidth = '34px';
+            txt.textContent = d[sk][side]===undefined ? '–' : d[sk][side];
+            row.appendChild(txt);
+            return;
+          }
+          const sel = document.createElement('select');
+          sel.className = 'sel';
+          sel.innerHTML = '<option value="">–</option>'+[0,1,2,3,4].map(n=>'<option value="'+n+'">'+n+'</option>').join('');
+          sel.value = d[sk][side]===undefined ? '' : String(d[sk][side]);
+          sel.setAttribute('aria-label', k.title+' set '+(si+1)+' game '+nameOf(sides[side]));
+          sel.addEventListener('change', ()=>{
+            if(sel.value==='') delete d[sk][side]; else d[sk][side] = Number(sel.value);
+            save(); renderAll();
+          });
+          row.appendChild(sel);
+        });
+        box.appendChild(row);
+      });
+
+      let wa=0, wb=0;
+      const s1=d.s1, s2=d.s2;
+      if(s1[0]!==undefined&&s1[1]!==undefined){ if(s1[0]>s1[1]) wa++; else if(s1[1]>s1[0]) wb++; }
+      if(s2[0]!==undefined&&s2[1]!==undefined){ if(s2[0]>s2[1]) wa++; else if(s2[1]>s2[0]) wb++; }
+      if(wa===1 && wb===1){
+        const row = document.createElement('div');
+        row.className = 'koRow';
+        row.innerHTML = '<span class="lbl">Tie-break</span>';
+        [0,1].forEach(side=>{
+          if(role!=='host'){
+            const txt = document.createElement('span');
+            txt.className = 'scoreText' + (d.tb[side]===undefined?' empty':'');
+            txt.style.minWidth = '34px';
+            txt.textContent = d.tb[side]===undefined ? '–' : d.tb[side];
+            row.appendChild(txt);
+            return;
+          }
+          const inp = document.createElement('input');
+          inp.type='number'; inp.min='0'; inp.className='num'; inp.inputMode='numeric';
+          inp.value = d.tb[side]===undefined ? '' : d.tb[side];
+          inp.setAttribute('aria-label', k.title+' tie-break poin '+nameOf(sides[side]));
+          inp.addEventListener('input', ()=>{
+            if(inp.value==='') delete d.tb[side]; else d.tb[side] = Number(inp.value);
+            save(); renderAll();
+          });
+          row.appendChild(inp);
+        });
+        const n = document.createElement('span');
+        n.style.cssText='font-size:12px;color:var(--soft)';
+        n.textContent = 'ke 7 poin';
+        row.appendChild(n);
+        box.appendChild(row);
+      }
+
+      const res = koResult(k.id);
+      const out = document.createElement('div');
+      out.className = 'koWin' + (res===null?' pending':'');
+      out.textContent = res===null ? 'Belum ada pemenang' : 'Menang: ' + nameOf(sides[res]);
+      box.appendChild(out);
+    }
+    host.appendChild(box);
+  });
+
+  const champ = koWinner('fin', seeds);
+  const third = koWinner('brz', seeds);
+  if(champ){
+    const f = document.createElement('div');
+    f.className = 'ko';
+    f.style.cssText = 'background:var(--blue);border-color:var(--blue);color:#fff';
+    const runner = koLoser('fin', seeds);
+    f.innerHTML = '<h3 style="color:var(--lime)">Hasil akhir</h3>'+
+      '<div style="font-size:15px;line-height:1.9;margin-top:6px">'+
+      '<div><b style="color:var(--lime)">Juara 1</b> &nbsp;'+nameOf(champ)+' &nbsp;<span style="color:#D9DEFB">Rp800.000</span></div>'+
+      '<div><b style="color:var(--lime)">Juara 2</b> &nbsp;'+nameOf(runner)+' &nbsp;<span style="color:#D9DEFB">Rp650.000</span></div>'+
+      (third?'<div><b style="color:var(--lime)">Juara 3</b> &nbsp;'+nameOf(third)+' &nbsp;<span style="color:#D9DEFB">Rp200.000</span></div>':'')+
+      '</div>';
+    host.appendChild(f);
+  }
+}
+
+/* ---------- teams ---------- */
+function renderTeams(){
+  const host = document.getElementById('teamList');
+  if(host.dataset.built) {
+    host.querySelectorAll('input').forEach(i=>{
+      if(i.dataset.k) i.value = nameOf(i.dataset.k);
+      else if(i.dataset.p) i.value = playersOf(i.dataset.p);
+    });
+    return;
+  }
+  host.dataset.built = '1';
+  TEAMS.forEach(t=>{
+    const row = document.createElement('div');
+    row.className = 'teamRow';
+    row.innerHTML = '<span class="key">'+t.k+'</span>';
+    const fields = document.createElement('div');
+    fields.className = 'fields';
+    const inp = document.createElement('input');
+    inp.value = nameOf(t.k);
+    inp.dataset.k = t.k;
+    inp.setAttribute('aria-label','Nama tim '+t.k);
+    inp.addEventListener('input', ()=>{
+      state.names[t.k] = inp.value.trim() || t.name;
+      save(); renderLeague(); renderStandings(); renderKO();
+    });
+    const pl = document.createElement('input');
+    pl.className = 'pl';
+    pl.value = playersOf(t.k);
+    pl.dataset.p = t.k;
+    pl.placeholder = 'Nama pemain';
+    pl.setAttribute('aria-label','Pemain tim '+t.k);
+    pl.addEventListener('input', ()=>{
+      state.players[t.k] = pl.value;
+      save(); renderLeague(); renderStandings(); renderKO();
+    });
+    fields.appendChild(inp); fields.appendChild(pl);
+    row.appendChild(fields);
+    host.appendChild(row);
+  });
+}
+
+function renderAll(){ renderLeague(); renderStandings(); renderKO(); renderTeams(); }
+
+/* ---------- tabs ---------- */
+const VIEWS = ['liga','klasemen','gugur','tim'];
+function show(v){
+  VIEWS.forEach(x=>{
+    document.getElementById('view-'+x).hidden = (x!==v);
+    const b = document.querySelector('nav button[data-view="'+x+'"]');
+    b.setAttribute('aria-selected', String(x===v));
+  });
+  if(!fromSnapshot && location.hash.slice(1)!==v) history.replaceState(null,'','#'+v);
+}
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click', ()=> show(b.dataset.view));
+});
+addEventListener('hashchange', ()=>{
+  const v = location.hash.slice(1);
+  if(v.startsWith('d=')) { location.reload(); return; }
+  if(VIEWS.includes(v)) show(v);
+});
+
+/* ---------- data ---------- */
+document.getElementById('btnCopy').addEventListener('click', async (e)=>{
+  const txt = JSON.stringify(state);
+  document.getElementById('dataBox').value = txt;
+  try{ await navigator.clipboard.writeText(txt); e.target.textContent='Tersalin'; }
+  catch(err){ e.target.textContent='Ada di kotak bawah'; }
+  setTimeout(()=> e.target.textContent='Salin data', 1800);
+});
+document.getElementById('btnLoad').addEventListener('click', (e)=>{
+  try{
+    const d = JSON.parse(document.getElementById('dataBox').value);
+    state.names = d.names||{}; state.players = d.players||{}; state.league = d.league||{}; state.ko = d.ko||{};
+    save(); renderAll();
+    e.target.textContent = 'Berhasil dimuat';
+  }catch(err){ e.target.textContent = 'Data tidak terbaca'; }
+  setTimeout(()=> e.target.textContent='Muat dari teks', 1800);
+});
+function resetScores(){ state.league = {}; state.ko = {}; save(); renderAll(); }
+document.getElementById('btnReset').addEventListener('click', (e)=>{
+  if(e.target.dataset.armed){
+    resetScores();
+    delete e.target.dataset.armed;
+    e.target.textContent = 'Skor dihapus';
+    setTimeout(()=> e.target.textContent='Hapus semua skor', 1800);
+  } else {
+    e.target.dataset.armed = '1';
+    e.target.textContent = 'Yakin? Tekan lagi';
+    setTimeout(()=>{ delete e.target.dataset.armed; e.target.textContent='Hapus semua skor'; }, 4000);
+  }
+});
+
+addEventListener('claude:export', e=>{
+  const rows = computeStandings().map((r,i)=>({
+    '#': String(i+1), 'Tim': nameOf(r.k), 'Pemain': playersOf(r.k), 'Main': String(r.P),
+    'Menang': String(r.W), 'Kalah': String(r.L),
+    'Selisih game': (r.DIFF>0?'+':'')+r.DIFF, 'Poin': String(r.PTS)
+  }));
+  e.detail.setRows('#standBody', rows);
+});
+
+/* ---------- link penonton ---------- */
+document.getElementById('btnShare').addEventListener('click', async (e)=>{
+  const link = location.origin + location.pathname + '#d=' + encodeState();
+  document.getElementById('dataBox').value = link;
+  try{ await navigator.clipboard.writeText(link); e.target.textContent='Link tersalin'; }
+  catch(err){ e.target.textContent='Link ada di kotak bawah'; }
+  setTimeout(()=> e.target.textContent='Buat link penonton', 2200);
+});
+
+/* ---------- simulasi ---------- */
+function simLeague(){
+  SCHEDULE.forEach(rd=> rd.m.forEach((_,ci)=>{
+    state.league[mid(rd.r,ci)] = Math.floor(Math.random()*SCORES.length);
+  }));
+  save(); renderAll();
+}
+function simKO(){
+  if(leagueDone()!==28) simLeague();
+  const seeds = computeStandings().slice(0,4).map(r=>r.k);
+  ['sf1','sf2','fin','brz'].forEach(id=>{
+    const d = state.ko[id] || (state.ko[id] = {s1:[],s2:[],tb:[]});
+    const a = Math.random()<0.5;
+    d.s1 = a ? [4, Math.floor(Math.random()*4)] : [Math.floor(Math.random()*4), 4];
+    const b = Math.random()<0.5;
+    d.s2 = b ? [4, Math.floor(Math.random()*4)] : [Math.floor(Math.random()*4), 4];
+    if(a!==b) d.tb = Math.random()<0.5 ? [7, Math.floor(Math.random()*7)] : [Math.floor(Math.random()*7), 7];
+    else d.tb = [];
+    save(); renderKO();
+  });
+  save(); renderAll();
+}
+document.getElementById('btnSimLiga').addEventListener('click', e=>{
+  simLeague(); e.target.textContent='Terisi'; setTimeout(()=> e.target.textContent='Isi skor liga acak',1600);
+});
+document.getElementById('btnSimKO').addEventListener('click', e=>{
+  simKO(); show('gugur'); e.target.textContent='Terisi'; setTimeout(()=> e.target.textContent='Isi skor babak gugur acak',1600);
+});
+document.getElementById('barSimLiga').addEventListener('click', e=>{
+  simLeague(); e.target.textContent='Terisi'; setTimeout(()=> e.target.textContent='Isi skor acak',1600);
+});
+document.getElementById('barSimKO').addEventListener('click', e=>{
+  simKO(); show('gugur');
+});
+document.getElementById('barReset').addEventListener('click', e=>{
+  if(e.target.dataset.armed){
+    resetScores(); delete e.target.dataset.armed;
+    e.target.textContent='Sudah direset'; setTimeout(()=> e.target.textContent='Reset skor',1600);
+  } else {
+    e.target.dataset.armed='1'; e.target.textContent='Yakin? Tekan lagi';
+    setTimeout(()=>{ delete e.target.dataset.armed; e.target.textContent='Reset skor'; },4000);
+  }
+});
+
+/* ---------- host / penonton ---------- */
+const gate = document.getElementById('gate');
+const pinWrap = document.getElementById('pinWrap');
+const pinInput = document.getElementById('pin');
+const pinMsg = document.getElementById('pinMsg');
+
+function applyRole(){
+  document.getElementById('roleName').textContent = role==='host' ? 'Host' : 'Penonton';
+  document.querySelector('nav button[data-view="tim"]').hidden = (role!=='host');
+  document.getElementById('trialBar').hidden = (role!=='host');
+  if(role!=='host' && !document.getElementById('view-tim').hidden) show('liga');
+  const old = document.getElementById('snapNote');
+  if(old) old.remove();
+  if(fromSnapshot){
+    const n = document.createElement('div');
+    n.id = 'snapNote'; n.className = 'snapNote';
+    n.textContent = 'Ini cuplikan skor saat link dibagikan. Minta link terbaru ke panitia untuk hasil paling baru.';
+    document.getElementById('view-liga').prepend(n);
+  }
+  renderAll();
+}
+function setRole(r){
+  role = r;
+  try{ localStorage.setItem(KEY+'-role', r); }catch(e){}
+  gate.hidden = true;
+  applyRole();
+}
+document.getElementById('asSpec').addEventListener('click', ()=> setRole('spectator'));
+document.getElementById('asHost').addEventListener('click', ()=>{
+  pinWrap.hidden = false; pinInput.focus();
+});
+function tryPin(){
+  if(pinInput.value.trim()===HOST_PIN){ pinMsg.textContent=''; pinInput.value=''; setRole('host'); }
+  else { pinMsg.textContent = 'PIN salah'; pinInput.value=''; }
+}
+pinInput.addEventListener('input', ()=>{ if(pinInput.value.length>=4) tryPin(); });
+pinInput.addEventListener('keydown', e=>{ if(e.key==='Enter') tryPin(); });
+document.getElementById('roleSwap').addEventListener('click', ()=>{
+  pinWrap.hidden = true; pinMsg.textContent=''; gate.hidden = false;
+});
+
+/* ---------- tombol sinkronisasi ---------- */
+document.getElementById('btnSupaSave').addEventListener('click', async (e)=>{
+  const u = document.getElementById('supaUrl').value.trim().replace(/\/+$/,'');
+  const k = document.getElementById('supaKey').value.trim();
+  try{
+    if(u) localStorage.setItem(KEY+'-supaUrl', u); else localStorage.removeItem(KEY+'-supaUrl');
+    if(k) localStorage.setItem(KEY+'-supaKey', k); else localStorage.removeItem(KEY+'-supaKey');
+  }catch(err){}
+  e.target.textContent = 'Tersimpan';
+  setTimeout(()=> e.target.textContent='Simpan & sambungkan', 1600);
+  if(supaCfg()){ await pullRemote(); if(role==='host') pushRemote(); }
+  else setSyncNote('Belum tersambung. Tanpa ini, skor hanya ada di perangkat ini dan penonton memakai link.', false);
+});
+document.getElementById('btnSupaPull').addEventListener('click', async (e)=>{
+  e.target.textContent = 'Menarik...';
+  await pullRemote();
+  e.target.textContent = 'Tarik dari server';
+});
+
+/* ---------- boot ---------- */
+load();
+try{
+  document.getElementById('supaUrl').value = localStorage.getItem(KEY+'-supaUrl') || SUPA_URL_DEFAULT;
+  document.getElementById('supaKey').value = localStorage.getItem(KEY+'-supaKey') || SUPA_KEY_DEFAULT;
+}catch(e){}
+
+const hash = location.hash.slice(1);
+if(hash.startsWith('d=')){
+  try{
+    const d = decodeState(hash.slice(2));
+    state.names = d.names||{}; state.players = d.players||{};
+    state.league = d.league||{}; state.ko = d.ko||{};
+    fromSnapshot = true;
+  }catch(e){}
+}
+
+let saved = null;
+try{ saved = localStorage.getItem(KEY+'-role'); }catch(e){}
+if(fromSnapshot){ role='spectator'; gate.hidden = true; }
+else if(saved==='host' || saved==='spectator'){ role = saved; gate.hidden = true; }
+
+applyRole();
+const h = fromSnapshot ? '' : location.hash.slice(1);
+show(VIEWS.includes(h) ? h : 'liga');
+
+if(supaCfg()){
+  setSyncNote('Menghubungi server...', false);
+  if(!fromSnapshot) pullRemote();
+  setInterval(()=>{ if(role!=='host' && !fromSnapshot) pullRemote(); }, 10000);
+  addEventListener('visibilitychange', ()=>{
+    if(!document.hidden && role!=='host' && !fromSnapshot) pullRemote();
+  });
+}
+</script>
+</body>
+</html>
