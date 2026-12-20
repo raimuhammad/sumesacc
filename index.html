@@ -22,7 +22,7 @@ button{font:inherit;cursor:pointer}
 
 <style>
 header{background:var(--blue);color:#fff;padding:18px 16px 16px}
-header .bar{display:flex;align-items:center;gap:12px;max-width:1100px;margin:0 auto}
+header .bar{display:flex;align-items:center;gap:10px;max-width:1100px;margin:0 auto;flex-wrap:wrap}
 header .brand{font-family:'Poppins',Arial,sans-serif;font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 header .rule{flex:1;height:2px;background:rgba(255,255,255,.4)}
 header h1{max-width:1100px;margin:14px auto 0;font-size:26px;font-weight:700;letter-spacing:-.01em}
@@ -31,7 +31,7 @@ header .lime{color:var(--lime)}
 </style>
 <header>
   <div class="bar"><span class="brand">Crusaccan × Sumesu</span><span class="rule"></span><span class="brand lime" id="progressTag">0/28</span>
-    <span class="roleTag"><span id="roleName"></span><button id="roleSwap">Ganti</button></span></div>
+    <button class="roleBtn" id="roleSwap"><span id="roleName">Penonton</span><b>Ganti</b></button></div>
   <h1>Scoreboard Turnamen</h1>
   <p>Minggu, 20 Desember 2026 · Padel Haven Hj. Nawi · 8 pasangan · 2 lapangan</p>
 </header>
@@ -59,6 +59,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 10px 60px}
 #trialBar[hidden]{display:none}
 .trialLbl{font-family:'Poppins',Arial,sans-serif;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#8A7420;margin-right:2px}
 .btn.sm{padding:6px 13px;font-size:12px;background:#fff}
+#roleFoot{display:flex;justify-content:center;margin-top:18px}
 .round{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
 .round.done{border-color:#CBE98C}
 .rhead{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#F4F6FE;border-bottom:1px solid var(--line)}
@@ -86,6 +87,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 10px 60px}
     <button class="btn sm danger" id="barReset">Reset skor</button>
   </div>
   <div id="ligaList"></div>
+  <div id="roleFoot"><button class="btn" id="roleSwap2">Ganti peran</button></div>
 </section>
 
 <style>
@@ -205,9 +207,9 @@ textarea{width:100%;height:110px;border:1px solid var(--line);border-radius:10px
 #pinWrap{margin-top:14px}
 #pin{width:100%;border:none;border-radius:14px;padding:16px;font-size:20px;font-family:'Poppins',Arial,sans-serif;font-weight:700;text-align:center;letter-spacing:.3em}
 #pinMsg{font-size:13px;color:var(--lime);margin-top:10px;min-height:18px}
-.roleTag{margin-left:auto;display:flex;align-items:center;gap:8px}
-.roleTag span{font-family:'Poppins',Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--lime)}
-.roleTag button{border:1px solid rgba(255,255,255,.45);background:none;color:#fff;border-radius:999px;padding:4px 10px;font-size:11px;font-family:'Poppins',Arial,sans-serif;font-weight:600}
+.roleBtn{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 8px 7px 14px;font-family:'Poppins',Arial,sans-serif}
+.roleBtn #roleName{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
+.roleBtn b{font-size:11px;font-weight:600;background:#fff;color:var(--blue);border-radius:999px;padding:3px 9px}
 .scoreText{flex:none;min-width:56px;text-align:center;font-family:'Poppins',Arial,sans-serif;font-weight:700;font-size:15px;color:var(--blue)}
 .scoreText.empty{color:#B6BCD4;font-weight:500}
 .snapNote{background:#FFF8E1;border:1px solid #F0DFA0;border-radius:12px;padding:10px 12px;font-size:13px;color:#6B5A1E;margin-bottom:14px}
@@ -278,6 +280,13 @@ function supaCfg(){
   k = (k||'').trim();
   return (u && k) ? {url:u, key:k} : null;
 }
+async function explain(res){
+  let body = '';
+  try{ body = (await res.text()).slice(0,160); }catch(e){}
+  if(res.status===404) return 'Tabel "tourney" tidak ditemukan di Supabase (404).';
+  if(res.status===401 || res.status===403) return 'Ditolak Supabase (' + res.status + '): RLS aktif tanpa policy, atau key salah.';
+  return 'HTTP '+res.status+'. '+body;
+}
 function supaHeaders(c){
   return {'apikey':c.key, 'Authorization':'Bearer '+c.key, 'Content-Type':'application/json'};
 }
@@ -295,10 +304,10 @@ async function pushRemote(){
         headers: Object.assign(supaHeaders(c), {'Prefer':'resolution=merge-duplicates'}),
         body: JSON.stringify([{id:ROW_ID, data:state}])
       });
-      if(!res.ok) throw new Error('HTTP '+res.status);
+      if(!res.ok) throw new Error(await explain(res));
       setSyncNote('Tersambung. Skor terkirim '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.', true);
     }catch(err){
-      setSyncNote('Gagal mengirim ke server. Skor tetap tersimpan di perangkat ini.', false);
+      setSyncNote('Gagal mengirim. '+(err.message||'')+' Skor tetap aman di perangkat ini.', false);
     }
   }, 600);
 }
@@ -307,7 +316,7 @@ async function pullRemote(){
   supaBusy = true;
   try{
     const res = await fetch(c.url+'/rest/v1/tourney?id=eq.'+encodeURIComponent(ROW_ID)+'&select=data', {headers:supaHeaders(c)});
-    if(!res.ok) throw new Error('HTTP '+res.status);
+    if(!res.ok) throw new Error(await explain(res));
     const rows = await res.json();
     if(rows && rows[0] && rows[0].data){
       const d = rows[0].data;
@@ -320,7 +329,7 @@ async function pullRemote(){
     }
     setSyncNote('Tersambung, tapi belum ada data di server.', true);
   }catch(err){
-    setSyncNote('Tidak bisa menghubungi server.', false);
+    setSyncNote('Gagal menarik. '+(err.message||''), false);
   }finally{ supaBusy = false; }
   return false;
 }
@@ -812,9 +821,9 @@ function tryPin(){
 }
 pinInput.addEventListener('input', ()=>{ if(pinInput.value.length>=4) tryPin(); });
 pinInput.addEventListener('keydown', e=>{ if(e.key==='Enter') tryPin(); });
-document.getElementById('roleSwap').addEventListener('click', ()=>{
-  pinWrap.hidden = true; pinMsg.textContent=''; gate.hidden = false;
-});
+function openGate(){ pinWrap.hidden = true; pinMsg.textContent=''; gate.hidden = false; }
+document.getElementById('roleSwap').addEventListener('click', openGate);
+document.getElementById('roleSwap2').addEventListener('click', openGate);
 
 /* ---------- tombol sinkronisasi ---------- */
 document.getElementById('btnSupaSave').addEventListener('click', async (e)=>{
